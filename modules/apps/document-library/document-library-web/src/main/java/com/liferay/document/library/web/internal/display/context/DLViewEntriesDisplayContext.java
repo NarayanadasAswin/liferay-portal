@@ -221,9 +221,7 @@ public class DLViewEntriesDisplayContext {
 
 		if ((_themeDisplay.getUserId() == fileEntry.getUserId()) ||
 			permissionChecker.isContentReviewer(
-				fileEntry.getCompanyId(), fileEntry.getGroupId()) ||
-			DLFileEntryPermission.contains(
-				permissionChecker, fileEntry, ActionKeys.UPDATE)) {
+				fileEntry.getCompanyId(), fileEntry.getGroupId())) {
 
 			return fileEntry.getLatestFileVersion();
 		}
