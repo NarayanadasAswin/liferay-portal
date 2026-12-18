@@ -6,9 +6,11 @@
 package com.liferay.document.library.web.internal.display.context;
 
 import com.liferay.document.library.util.DLURLHelperUtil;
+import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.module.util.SystemBundleUtil;
 import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.repository.model.FileVersion;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletRenderRequest;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletRenderResponse;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -59,6 +61,158 @@ public class DLViewEntriesDisplayContextTest {
 	public static void tearDownClass() {
 		_dlURLHelperUtilMockedStatic.close();
 		_frameworkUtilMockedStatic.close();
+	}
+
+	@Test
+	public void testGetLatestFileVersionWithContentReviewer() throws Exception {
+		long companyId = RandomTestUtil.randomLong();
+		long groupId = RandomTestUtil.randomLong();
+		long ownerUserId = RandomTestUtil.randomLong();
+		long viewerUserId = RandomTestUtil.randomLong();
+
+		FileEntry fileEntry = Mockito.mock(FileEntry.class);
+
+		Mockito.when(
+			fileEntry.getCompanyId()
+		).thenReturn(
+			companyId
+		);
+
+		Mockito.when(
+			fileEntry.getGroupId()
+		).thenReturn(
+			groupId
+		);
+
+		Mockito.when(
+			fileEntry.getUserId()
+		).thenReturn(
+			ownerUserId
+		);
+
+		FileVersion latestFileVersion = Mockito.mock(FileVersion.class);
+
+		Mockito.when(
+			fileEntry.getLatestFileVersion()
+		).thenReturn(
+			latestFileVersion
+		);
+
+		PermissionChecker permissionChecker = Mockito.mock(
+			PermissionChecker.class);
+
+		Mockito.when(
+			permissionChecker.isContentReviewer(companyId, groupId)
+		).thenReturn(
+			true
+		);
+
+		ThemeDisplay themeDisplay = new ThemeDisplay();
+
+		themeDisplay.setPermissionChecker(permissionChecker);
+		themeDisplay.setUser(_mockUser(viewerUserId));
+
+		DLViewEntriesDisplayContext dlViewEntriesDisplayContext =
+			_getDLViewEntriesDisplayContext(themeDisplay);
+
+		Assertions.assertThat(
+			dlViewEntriesDisplayContext.getLatestFileVersion(fileEntry)
+		).isSameAs(
+			latestFileVersion
+		);
+	}
+
+	@Test
+	public void testGetLatestFileVersionWithFileEntryOwner() throws Exception {
+		long ownerUserId = RandomTestUtil.randomLong();
+
+		FileEntry fileEntry = Mockito.mock(FileEntry.class);
+
+		Mockito.when(
+			fileEntry.getUserId()
+		).thenReturn(
+			ownerUserId
+		);
+
+		FileVersion latestFileVersion = Mockito.mock(FileVersion.class);
+
+		Mockito.when(
+			fileEntry.getLatestFileVersion()
+		).thenReturn(
+			latestFileVersion
+		);
+
+		ThemeDisplay themeDisplay = new ThemeDisplay();
+
+		themeDisplay.setUser(_mockUser(ownerUserId));
+
+		DLViewEntriesDisplayContext dlViewEntriesDisplayContext =
+			_getDLViewEntriesDisplayContext(themeDisplay);
+
+		Assertions.assertThat(
+			dlViewEntriesDisplayContext.getLatestFileVersion(fileEntry)
+		).isSameAs(
+			latestFileVersion
+		);
+	}
+
+	@Test
+	public void testGetLatestFileVersionWithRegularUser() throws Exception {
+		long companyId = RandomTestUtil.randomLong();
+		long groupId = RandomTestUtil.randomLong();
+		long ownerUserId = RandomTestUtil.randomLong();
+		long viewerUserId = RandomTestUtil.randomLong();
+
+		FileEntry fileEntry = Mockito.mock(FileEntry.class);
+
+		Mockito.when(
+			fileEntry.getCompanyId()
+		).thenReturn(
+			companyId
+		);
+
+		Mockito.when(
+			fileEntry.getGroupId()
+		).thenReturn(
+			groupId
+		);
+
+		Mockito.when(
+			fileEntry.getUserId()
+		).thenReturn(
+			ownerUserId
+		);
+
+		FileVersion approvedFileVersion = Mockito.mock(FileVersion.class);
+
+		Mockito.when(
+			fileEntry.getFileVersion()
+		).thenReturn(
+			approvedFileVersion
+		);
+
+		PermissionChecker permissionChecker = Mockito.mock(
+			PermissionChecker.class);
+
+		Mockito.when(
+			permissionChecker.isContentReviewer(companyId, groupId)
+		).thenReturn(
+			false
+		);
+
+		ThemeDisplay themeDisplay = new ThemeDisplay();
+
+		themeDisplay.setPermissionChecker(permissionChecker);
+		themeDisplay.setUser(_mockUser(viewerUserId));
+
+		DLViewEntriesDisplayContext dlViewEntriesDisplayContext =
+			_getDLViewEntriesDisplayContext(themeDisplay);
+
+		Assertions.assertThat(
+			dlViewEntriesDisplayContext.getLatestFileVersion(fileEntry)
+		).isSameAs(
+			approvedFileVersion
+		);
 	}
 
 	@Test
@@ -139,6 +293,18 @@ public class DLViewEntriesDisplayContextTest {
 		return new DLViewEntriesDisplayContext(
 			new MockLiferayPortletRenderRequest(mockHttpServletRequest),
 			new MockLiferayPortletRenderResponse());
+	}
+
+	private User _mockUser(long userId) {
+		User user = Mockito.mock(User.class);
+
+		Mockito.when(
+			user.getUserId()
+		).thenReturn(
+			userId
+		);
+
+		return user;
 	}
 
 	private static MockedStatic<DLURLHelperUtil> _dlURLHelperUtilMockedStatic;
